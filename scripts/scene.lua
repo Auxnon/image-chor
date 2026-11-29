@@ -61,7 +61,7 @@ function focus(h)
 	F.z = h.z
 	F.u = h.u
 	F.v = h.v
-	F.img = gimg(h.tex)
+	F.img = tex(h.tex)
 	pal_from_texture(h.tex, h.color)
 	if P.tool == "pick" then
 		P.tool = "pen"
@@ -83,7 +83,7 @@ function focus_texture(name)
 	F.tex = name
 	F.tw = info.w
 	F.th = info.h
-	F.img = gimg(name)
+	F.img = tex(name)
 	pal_from_texture(name, nil)
 	panel_draw()
 end

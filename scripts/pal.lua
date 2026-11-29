@@ -75,18 +75,18 @@ end
 PANEL_W = 128
 
 function textures_init()
-	PANEL_IMG = nimg(PANEL_W, PANEL_W)
+	PANEL_IMG = img(PANEL_W, PANEL_W)
 	tex("px3_panel", PANEL_IMG)
 
 	-- pointer marker: a hollow square, dark rim inside a light one
-	local cur = nimg(8, 8)
+	local cur = img(8, 8)
 	cur:rect(0, 0, 8, 8, "ffffffff")
 	cur:rect(1, 1, 6, 6, "101018ff")
 	cur:rect(2, 2, 4, 4, "00000000")
 	tex("px3_cur", cur)
 
 	-- focus pin: a yellow diamond-ish dot
-	local pin = nimg(8, 8)
+	local pin = img(8, 8)
 	pin:rect(2, 0, 4, 8, "f8d040ff")
 	pin:rect(0, 2, 8, 4, "f8d040ff")
 	pin:rect(2, 2, 4, 4, "201808ff")
