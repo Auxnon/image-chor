@@ -92,7 +92,7 @@ function canvas_draw(hu, hv)
 	local fh = C.h + 4
 	gui:rect(fx, fy, fw, fh, "0a0b12ff")
 	gui:rect(C.x, C.y, C.w, C.h, "5a5a66ff")
-	gui:img(F.img, C.x, C.y, C.scale)
+	gui:blit(F.img, C.x, C.y, C.scale)
 
 	-- the hovered texel, outlined
 	if hu >= 0 and C.scale >= 3 then
@@ -107,7 +107,7 @@ function canvas_draw(hu, hv)
 		gui:rect(ox2, oy, 1, s2, "ffffffff")
 	end
 
-	gui:img(PANEL_IMG, C.px, C.py)
+	gui:blit(PANEL_IMG, C.px, C.py)
 	local ty = C.py + PANEL_W + 6
 	gui:text("B F I  1-3  Z", C.px, ty, "8a90b0")
 	if hu >= 0 then

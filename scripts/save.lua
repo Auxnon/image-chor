@@ -51,10 +51,10 @@ end
 function frame_build(w, h)
 	FRAME.w = w
 	FRAME.h = h
-	local top = nimg(w, INSET)
-	local bottom = nimg(w, INSET)
-	local left = nimg(INSET, h)
-	local right = nimg(INSET, h)
+	local top = img(w, INSET)
+	local bottom = img(w, INSET)
+	local left = img(INSET, h)
+	local right = img(INSET, h)
 	for r = 0, INSET - 1 do
 		local far = INSET - 1 - r
 		for x = 0, w - 1 do
@@ -83,12 +83,12 @@ function chrome_draw()
 	if FRAME.w ~= w or FRAME.h ~= h then
 		frame_build(w, h)
 	end
-	gui:img(FRAME.top, 0, 0)
+	gui:blit(FRAME.top, 0, 0)
 	local by = h - INSET
-	gui:img(FRAME.bottom, 0, by)
-	gui:img(FRAME.left, 0, 0)
+	gui:blit(FRAME.bottom, 0, by)
+	gui:blit(FRAME.left, 0, 0)
 	local rx = w - INSET
-	gui:img(FRAME.right, rx, 0)
+	gui:blit(FRAME.right, rx, 0)
 
 	SB.on = false
 	if NT.open then
