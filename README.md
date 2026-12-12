@@ -7,7 +7,11 @@ paint its texture in place, with a tool panel floating beside it in 3D and a
 zoomed pixel canvas mode.
 
 - **Keys:** B pen, F fill, I pick colour, 1-3 brush size, Z undo, C canvas,
-  N new image, Esc steps back (canvas, then focus, then close), Ctrl+P closes.
+  N new image, E to the code (the line that made the focused entity, or back
+  to the tool that sent a texture here), Esc steps back (canvas, then focus,
+  then close; or back to the tool that sent it), Ctrl+P closes.
+- **Opened by name:** another tool can hand over a texture (`app.tool('paint',
+  name)`, the source editor's Shift+Enter); it opens flat in the canvas.
 - **SAVE** (lower right, once something is painted) writes the edits back into
   the app's image files after a confirm dialog. A packed game is read only.
 - **NEW** gives the focused thing a fresh image of its own (16×16, or the

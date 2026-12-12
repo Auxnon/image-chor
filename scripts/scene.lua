@@ -116,6 +116,7 @@ end
 function unfocus()
 	F.on = false
 	F.byname = false
+	F.from = nil
 	F.key = ""
 	hide(U.panel)
 	hide(U.pin)

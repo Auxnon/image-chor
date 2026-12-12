@@ -10,7 +10,9 @@
 -- and the scene stays visible beside it so you can watch the mesh update.
 --
 -- Keys: B pen  F fill  I pick colour  1-3 brush size  Z undo  C canvas
---       N new image  Esc steps back (canvas -> focus -> close)  Ctrl+P closes
+--       N new image  E to the code (the line that made it, or back to the
+--       tool that sent it)  Esc steps back (canvas -> focus -> close; or to
+--       the tool that sent it)  Ctrl+P closes
 --
 -- A dithered frame marks the overlay as open. Once something is painted, a
 -- SAVE button in the lower right asks to write the edits back into the app's
@@ -109,10 +111,38 @@ function draw() end
 
 -- The engine's word that we're back, or that another tool handed us a
 -- texture by name (app.tool): `why` is "wake", "reload" or "open".
-function wake(why, asset)
+function wake(why, asset, from)
 	if why == "open" and asset ~= nil then
 		focus_named(asset)
+		F.from = from
 	end
+end
+
+-- E: to the code behind what's being painted. Handed a texture by another
+-- tool, back to that tool as it was left (the source editor, at the line
+-- shift+enter was pressed on); a clicked entity, the line that made it.
+function jump_code()
+	if F.byname and F.from ~= nil and F.from ~= "" then
+		local from = F.from
+		if app.tool(from) == nil then
+			say("NO " .. string.upper(from) .. " TO GO BACK TO")
+		end
+		return
+	end
+	if F.on and F.id >= 0 and app.ents ~= nil then
+		local list = app.ents()
+		for i = 1, #list do
+			local e = list[i]
+			if e.id == F.id and e.file ~= nil then
+				local where = e.file .. ":" .. tostring(e.line)
+				if app.tool("edit", where) == nil then
+					say("NO SOURCE EDITOR HERE")
+				end
+				return
+			end
+		end
+	end
+	say("NO CODE FOR THIS")
 end
 
 function say(s)
@@ -151,9 +181,20 @@ function keys_update()
 	if key("n", true) then
 		newtex_open()
 	end
+	if key("e", true) then
+		jump_code()
+	end
 end
 
 function escape()
+	if P.mode == "canvas" and F.byname and F.from ~= nil and F.from ~= "" then
+		-- handed over by name: esc goes back where it came from
+		local from = F.from
+		unfocus()
+		P.mode = "scene"
+		app.tool(from)
+		return
+	end
 	if P.mode == "canvas" then
 		toggle_canvas()
 	elseif F.on then

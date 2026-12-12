@@ -109,7 +109,7 @@ function canvas_draw(hu, hv)
 
 	gui:blit(PANEL_IMG, C.px, C.py)
 	local ty = C.py + PANEL_W + 6
-	gui:text("B F I  1-3  Z", C.px, ty, "8a90b0")
+	gui:text("B F I  1-3  Z  E", C.px, ty, "8a90b0")
 	if hu >= 0 then
 		local pos = tostring(hu)
 		pos = pos .. ","
