@@ -107,6 +107,14 @@ end
 
 function draw() end
 
+-- The engine's word that we're back, or that another tool handed us a
+-- texture by name (app.tool): `why` is "wake", "reload" or "open".
+function wake(why, asset)
+	if why == "open" and asset ~= nil then
+		focus_named(asset)
+	end
+end
+
 function say(s)
 	U.msg = s
 	U.msg_t = 180
@@ -173,6 +181,11 @@ end
 function toggle_canvas()
 	if P.mode == "canvas" then
 		P.mode = "scene"
+		if F.byname then
+			-- opened by name: there's no spot in the scene to go back to
+			unfocus()
+			return
+		end
 		panel_place()
 		return
 	end

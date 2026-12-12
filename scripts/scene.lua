@@ -88,8 +88,34 @@ function focus_texture(name)
 	panel_draw()
 end
 
+-- Open a texture by name, with nothing in the scene to point at: straight to
+-- the flat canvas. Another tool asks for it (app.tool('paint', name), the
+-- source editor's shift+enter on a texture name).
+function focus_named(name)
+	local info = app.texinfo(name)
+	if info == nil then
+		say("NO TEXTURE " .. short(name, 16))
+		return
+	end
+	F.on = true
+	F.byname = true
+	F.key = "tex:" .. name
+	F.id = -1
+	F.x = 0
+	F.y = 0
+	F.z = 0
+	F.u = 0
+	F.v = 0
+	focus_texture(name)
+	P.mode = "canvas"
+	hide(U.panel)
+	hide(U.cursor)
+	say("OPEN " .. short(name, 16))
+end
+
 function unfocus()
 	F.on = false
+	F.byname = false
 	F.key = ""
 	hide(U.panel)
 	hide(U.pin)
