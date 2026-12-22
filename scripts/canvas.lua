@@ -3,17 +3,34 @@
 -- panel uses, so nothing resets switching between the two, and the scene stays
 -- visible where the gui is clear — the mesh repaints as you draw here.
 
-C = { x = 10, y = 20, scale = 1, w = 0, h = 0, px = 0, py = 20 }
+C = { x = 10, y = 20, scale = 1, w = 0, h = 0 }
 
+-- The texture and the panel share the usable screen (place.lua's S): side by
+-- side, or on a tall screen with the panel underneath. A touch screen gets the
+-- panel at twice the size when there's room. Dragging the panel moves only it.
 function canvas_layout()
-	local gw = gui.w
-	local gh = gui.h
-	-- inside the dithered frame (INSET on each side)
-	local avail_h = gh - 22 - 2 * INSET
-	local avail_w = gw - PANEL_W - 18 - 2 * INSET
-	local avail = avail_h
-	if avail_w < avail then
-		avail = avail_w
+	local r = R.canvas
+	local aw = S.r - S.l - 8
+	local ah = S.b - S.top - 4
+	local tall = ah > aw
+	r.s = 1
+	if S.touch and PANEL_W * 2 <= ah and PANEL_W * 2 <= aw then
+		r.s = 2
+	end
+	r.w = PANEL_W * r.s
+	if tall then
+		-- the SAVE button and the gear keep the bottom
+		local foot = S.b - S.gy
+		if foot < 20 then
+			foot = 20
+		end
+		ah = ah - r.w - foot - 8
+	else
+		aw = aw - r.w - 6
+	end
+	local avail = ah
+	if aw < avail then
+		avail = aw
 	end
 	local big = F.tw
 	if F.th > big then
@@ -26,27 +43,49 @@ function canvas_layout()
 	C.scale = s
 	C.w = F.tw * s
 	C.h = F.th * s
-	C.px = gw - PANEL_W - 6 - INSET
-	C.py = 20
+	C.x = S.l + 6
+	C.y = S.top + 2
+	if tall then
+		local spare = (S.r - S.l - C.w) // 2
+		if spare > 6 then
+			C.x = S.l + spare
+		end
+	end
+	if not r.user then
+		if tall then
+			r.x = S.l + (S.r - S.l - r.w) // 2
+			r.y = C.y + C.h + 8
+		else
+			r.x = S.r - r.w - 2
+			r.y = S.top + 2
+		end
+	end
+	rect_clamp(r)
+	-- whole pixels: this one is drawn on the gui
+	r.x = flr(r.x)
+	r.y = flr(r.y)
 end
 
 function canvas_update(m, click)
 	canvas_layout()
-	local gw = gui.w
-	local gh = gui.h
-	local mx = flr(m.x * gw)
-	local my = flr(m.y * gh)
+	local mx = flr(m.x * gui.w)
+	local my = flr(m.y * gui.h)
 
 	-- panel
-	local inpx = mx - C.px
-	local inpy = my - C.py
+	local r = R.canvas
+	local inpx = (mx - r.x) // r.s
+	local inpy = (my - r.y) // r.s
 	if inpx >= 0 and inpy >= 0 and inpx < PANEL_W and inpy < PANEL_W then
-		if click then
-			panel_click(inpx, inpy)
+		panel_hover(inpx, inpy)
+		if click and not panel_click(inpx, inpy) then
+			drag_begin(m)
 		end
-		canvas_draw(-1, -1)
+		if P.mode == "canvas" then
+			canvas_draw(-1, -1)
+		end
 		return
 	end
+	panel_tip("")
 
 	-- canvas
 	local hu = -1
@@ -73,17 +112,26 @@ end
 
 function canvas_draw(hu, hv)
 	clr()
-	local gw = gui.w
-	local bw = gw - 2 * INSET
-	gui:rect(INSET, INSET, bw, 11, "151722ff")
+	local bw = S.r - S.l
+	gui:rect(S.l, S.t, bw, 11, "151722ff")
 	local title = short(F.tex, 24)
 	local s = "ZOOM  "
 	s = s .. title
-	local tx = INSET + 3
-	local ty = INSET + 2
+	if hu >= 0 then
+		s = s .. "  " .. tostring(hu) .. "," .. tostring(hv)
+	end
+	local tx = S.l + 3
+	local ty = S.t + 2
+	local hint = "ESC: BACK"
+	if S.touch then
+		hint = ""
+	end
+	local hx = S.r - 4 - string.len(hint) * GLYPH
+	-- stop short of the hint on the right
+	local room = (hx - tx - 8) // GLYPH
+	s = string.sub(s, 1, room)
 	gui:text(s, tx, ty, "e8e8f0")
-	local hx = gw - 84 - INSET
-	gui:text("ESC: BACK", hx, ty, "8a8fa8")
+	gui:text(hint, hx, ty, "8a8fa8")
 
 	-- frame, a mid grey under transparent texels, then the texture itself
 	local fx = C.x - 2
@@ -107,15 +155,6 @@ function canvas_draw(hu, hv)
 		gui:rect(ox2, oy, 1, s2, "ffffffff")
 	end
 
-	gui:blit(PANEL_IMG, C.px, C.py)
-	local ty = C.py + PANEL_W + 6
-	gui:text("B F I  1-3  Z  E", C.px, ty, "8a90b0")
-	if hu >= 0 then
-		local pos = tostring(hu)
-		pos = pos .. ","
-		local vs = tostring(hv)
-		pos = pos .. vs
-		local py2 = ty + 10
-		gui:text(pos, C.px, py2, "c8cce0")
-	end
+	local r = R.canvas
+	gui:blit(PANEL_IMG, flr(r.x), flr(r.y), r.s)
 end

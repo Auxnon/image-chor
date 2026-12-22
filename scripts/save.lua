@@ -137,10 +137,15 @@ function save_button_draw()
 	local w = len * GLYPH + 8
 	local h = GLYPH + 6
 	SB.on = true
+	if SB.w ~= w then
+		-- it just appeared, or grew: the panel may have to make way
+		U.refit = 1
+	end
 	SB.w = w
 	SB.h = h
-	SB.x = gui.w - INSET - 3 - w
-	SB.y = gui.h - INSET - 3 - h
+	-- clear of the engine's gear in the corner, and of the system's bars
+	SB.x = S.gx - 3 - w
+	SB.y = S.b - 3 - h
 	local sx = SB.x + 1
 	local sy = SB.y + 1
 	gui:rect(sx, sy, w, h, "0a0b12ff")

@@ -32,7 +32,9 @@ scripts/scene.lua    scene mode: hover, focus, painting straight onto the app's 
 scripts/canvas.lua   canvas mode: the focused texture blown up flat on the gui
 scripts/paint.lua    the tools (pen, fill, colour pick), undo
 scripts/pal.lua      the palette and the overlay's own textures
-scripts/panel.lua    the tool panel, one 128x128 image (billboard in scene, flat in canvas)
+scripts/panel.lua    the tool panel, one 104x104 image (billboard in scene, flat in canvas)
+scripts/icons.lua    the panel's icons, as rows of text
+scripts/place.lua    the usable screen (system bars, the gear), placing and dragging the panel
 scripts/save.lua     the dithered frame, the SAVE button and its confirm dialog
 scripts/newtex.lua   the NEW modal: a fresh image for the focused thing, unwrapped onto a mesh
 icon.png             the app icon (assets/icon.png is the same image)

@@ -3,7 +3,8 @@
 --
 -- The app is paused underneath. Clicking a mesh, sprite or tile focuses it:
 -- app.pick finds the texture and the exact texel under the pointer, and a tool
--- panel floats in 3D beside the spot you clicked. Drag on the focused thing to
+-- panel floats in 3D beside the spot you clicked; drag it by its title, or
+-- anywhere between its buttons, to move it. Drag on the focused thing to
 -- paint; every stroke lands live on the mesh (and on every other mesh sharing
 -- that texture). Click a different mesh to move focus. ZOOM (or C) blows the
 -- texture up into a flat pixel canvas; the tools, colour and brush carry over,
@@ -28,7 +29,7 @@ P = { tool = "pen", color = "ffffffff", size = 1, mode = "scene" }
 F = { on = false, key = "", id = -1, tex = "", tw = 1, th = 1, x = 0, y = 0, z = 0, img = nil }
 -- app.info(): whether the app is packed (nothing can be saved)
 INFO = { packed = false, dir = "" }
-U = { last_m1 = false, painting = false, lastu = -1, lastv = -1, msg = "", msg_t = 0, panel_side = 1 }
+U = { last_m1 = false, painting = false, lastu = -1, lastv = -1, msg = "", msg_t = 0, refit = 0, tick = 0 }
 H = { n = 0, img = {}, tex = {} }
 
 HIDE_Z = -10000
@@ -48,6 +49,7 @@ function main()
 	b.unlit = true
 	local c = U.pin
 	c.unlit = true
+	safe_update()
 	pal_reset()
 	panel_draw()
 	local info = app.info()
@@ -75,6 +77,7 @@ function loop(dt)
 		click = true
 	end
 	U.last_m1 = m.m1
+	refit_update()
 	if not m.m1 then
 		U.painting = false
 		U.lastu = -1
@@ -90,7 +93,11 @@ function loop(dt)
 	end
 	-- while the dialog is up nothing underneath reacts
 	if not D.open and not NT.open and not dialog then
-		if P.mode == "canvas" then
+		if drag_update(m) then
+			if P.mode == "canvas" then
+				canvas_draw(-1, -1)
+			end
+		elseif P.mode == "canvas" then
 			canvas_update(m, click)
 		else
 			scene_update(m, click)
@@ -107,7 +114,28 @@ function loop(dt)
 	end
 end
 
-function draw() end
+-- The engine calls this when the window changes. The camera the panel is
+-- placed by is the last drawn one, so give it a few frames to catch up.
+function draw(w, h)
+	U.refit = 3
+end
+
+-- Keep everything on screen through a resize, a rotation, or the system's
+-- bars coming and going (which nothing announces, so look twice a second).
+function refit_update()
+	U.tick = U.tick + 1
+	local due = false
+	if U.refit > 0 then
+		U.refit = U.refit - 1
+		due = U.refit == 0
+	end
+	if due or U.tick % 30 == 0 then
+		local changed = safe_update()
+		if (due or changed) and P.mode == "scene" then
+			panel_place()
+		end
+	end
+end
 
 -- The engine's word that we're back, or that another tool handed us a
 -- texture by name (app.tool): `why` is "wake", "reload" or "open".
@@ -227,6 +255,7 @@ function toggle_canvas()
 			unfocus()
 			return
 		end
+		panel_draw()
 		panel_place()
 		return
 	end
@@ -235,6 +264,7 @@ function toggle_canvas()
 		return
 	end
 	P.mode = "canvas"
+	panel_draw()
 	hide(U.panel)
 	hide(U.cursor)
 end
@@ -260,9 +290,8 @@ function status_draw()
 		return
 	end
 	clr()
-	local w = gui.w
-	local bw = w - 2 * INSET
-	gui:rect(INSET, INSET, bw, 11, "151722ff")
+	local bw = S.r - S.l
+	gui:rect(S.l, S.t, bw, 11, "151722ff")
 	local s = "PAINT"
 	if F.on then
 		local t = short(F.tex, 20)
@@ -273,12 +302,16 @@ function status_draw()
 		s = s .. "  "
 		s = s .. U.msg
 	end
-	local tx = INSET + 3
-	local ty = INSET + 2
-	local hx = w - 84 - INSET
+	local tx = S.l + 3
+	local ty = S.t + 2
+	local hint = "ESC/CTRL+P"
+	if S.touch then
+		hint = ""
+	end
+	local hx = S.r - 4 - string.len(hint) * GLYPH
 	-- stop short of the key hint on the right
 	local room = (hx - tx - 8) // GLYPH
 	local fit = string.sub(s, 1, room)
 	gui:text(fit, tx, ty, "e8e8f0")
-	gui:text("ESC/CTRL+P", hx, ty, "8a8fa8")
+	gui:text(hint, hx, ty, "8a8fa8")
 end

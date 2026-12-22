@@ -8,11 +8,15 @@ function scene_update(m, click)
 		local pid = panel.id
 		if own ~= nil and own.id == pid then
 			hide(U.cursor)
-			if click and own.u ~= nil then
-				panel_click(own.u, own.v)
+			if own.u ~= nil then
+				panel_hover(own.u, own.v)
+				if click and not panel_click(own.u, own.v) then
+					drag_begin(m)
+				end
 			end
 			return
 		end
+		panel_tip("")
 	end
 
 	local h = app.pick()
@@ -108,6 +112,7 @@ function focus_named(name)
 	F.v = 0
 	focus_texture(name)
 	P.mode = "canvas"
+	panel_draw()
 	hide(U.panel)
 	hide(U.cursor)
 	say("OPEN " .. short(name, 16))
@@ -143,95 +148,6 @@ function cam_basis(v)
 	return b
 end
 
--- Best-guess spot for the panel: beside the focused point, a little toward
--- the camera so it reads as "next to" the mesh, sized to a steady fraction of
--- the screen. It tries the roomier side first, falls back to the other, and
--- shrinks until the whole panel is on screen.
-function panel_place()
-	if not F.on then
-		return
-	end
-	local v = app.view()
-	if v == nil then
-		return
-	end
-	local b = cam_basis(v)
-	local dx = F.x - v.x
-	local dy = F.y - v.y
-	local dz = F.z - v.z
-	local d = dx * b.fx + dy * b.fy + dz * b.fz
-	if d < 0.5 then
-		d = 0.5
-	end
-	local first = 1
-	local sp = app.project(F.x, F.y, F.z)
-	if sp ~= nil and sp.x > 0.5 then
-		first = -1
-	end
-	-- 0.83 * depth is the screen height at that depth (45 degree fov)
-	local near = d * 0.8
-	local size = near * 0.83 * 0.42
-	local placed = false
-	local tries = 0
-	while not placed and tries < 6 do
-		local side = first
-		if tries % 2 == 1 then
-			side = -first
-		end
-		placed = panel_try(b, d, near, size, side)
-		tries = tries + 1
-		if tries % 2 == 0 then
-			size = size * 0.8
-		end
-	end
-	if not placed then
-		panel_try(b, d, near, size, first)
-	end
-	-- the pin marks the spot the panel belongs to
-	local pin = U.pin
-	pin.x = F.x - b.fx * 0.02
-	pin.y = F.y - b.fy * 0.02
-	pin.z = F.z - b.fz * 0.02
-	pin.scale = d * 0.018
-end
-
--- Put the panel on one side; true if all of it lands on screen.
-function panel_try(b, d, near, size, side)
-	local off = size * 0.62 * side
-	local back = d - near
-	local px = F.x - b.fx * back + b.rx * off
-	local py = F.y - b.fy * back + b.ry * off
-	local pz = F.z - b.fz * back + b.rz * off
-	local e = U.panel
-	e.x = px
-	e.y = py
-	e.z = pz
-	e.scale = size
-	U.panel_side = side
-	-- the quad is size wide and tall, facing the camera
-	local half = size * 0.5
-	local lx = px - b.rx * half - b.ux * half
-	local ly = py - b.ry * half - b.uy * half
-	local lz = pz - b.rz * half - b.uz * half
-	local hx = px + b.rx * half + b.ux * half
-	local hy = py + b.ry * half + b.uy * half
-	local hz = pz + b.rz * half + b.uz * half
-	local a = app.project(lx, ly, lz)
-	local c = app.project(hx, hy, hz)
-	if a == nil or c == nil then
-		return false
-	end
-	local ok = true
-	if a.x < 0.01 or c.x > 0.99 or a.x > 0.99 or c.x < 0.01 then
-		ok = false
-	end
-	-- screen y grows downward, up-vector corner is the top
-	if c.y < 0.05 or a.y > 0.99 then
-		ok = false
-	end
-	return ok
-end
-
 -- A small marker on the texel under the pointer, sized to stay readable.
 function cursor_update(h)
 	local c = U.cursor
@@ -246,4 +162,5 @@ function cursor_update(h)
 	c.y = h.y + ny
 	c.z = h.z + nz
 	c.scale = h.dist * 0.014
+	c.crisp = marker_crisp()
 end

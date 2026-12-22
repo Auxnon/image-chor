@@ -7,13 +7,15 @@
 PAL = {}
 PAL_N = 0
 PAL_MAX = 16
+-- Painting with nothing. It always keeps the last swatch.
+ERASER = "00000000"
 
 -- A small general palette, used to top up whatever the texture offers.
 BASE = {
 	"000000ff", "ffffffff", "7f7f7fff", "c3c3c3ff",
 	"e04040ff", "f0a030ff", "f8e060ff", "60c050ff",
 	"40a0e0ff", "4050c0ff", "a060d0ff", "f080b0ff",
-	"704020ff", "c08050ff", "203040ff", "00000000",
+	"704020ff", "c08050ff", "203040ff",
 }
 
 function pal_reset()
@@ -23,10 +25,16 @@ function pal_reset()
 		local c = BASE[i]
 		pal_add(c)
 	end
+	pal_eraser()
+end
+
+function pal_eraser()
+	PAL_N = PAL_N + 1
+	PAL[PAL_N] = ERASER
 end
 
 function pal_add(c)
-	if PAL_N >= PAL_MAX then
+	if c == ERASER or PAL_N >= PAL_MAX - 1 then
 		return
 	end
 	for i = 1, PAL_N do
@@ -60,6 +68,7 @@ function pal_from_texture(name, clicked)
 		local c = BASE[i]
 		pal_add(c)
 	end
+	pal_eraser()
 	-- start on the texture's main colour if the current one isn't on offer
 	local found = false
 	for i = 1, PAL_N do
@@ -72,7 +81,7 @@ function pal_from_texture(name, clicked)
 	end
 end
 
-PANEL_W = 128
+PANEL_W = 104
 
 function textures_init()
 	PANEL_IMG = img(PANEL_W, PANEL_W)

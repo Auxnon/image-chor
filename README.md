@@ -10,6 +10,10 @@ zoomed pixel canvas mode.
   N new image, E to the code (the line that made the focused entity, or back
   to the tool that sent a texture here), Esc steps back (canvas, then focus,
   then close; or back to the tool that sent it), Ctrl+P closes.
+- **The panel** drags by its title, or anywhere between its buttons, and stays
+  where it's put, always whole on screen: clear of a phone's status and
+  navigation bars and of the engine's gear. Its bottom line names the button
+  under the pointer and its key.
 - **Opened by name:** another tool can hand over a texture (`app.tool('paint',
   name)`, the source editor's Shift+Enter); it opens flat in the canvas.
 - **SAVE** (lower right, once something is painted) writes the edits back into
