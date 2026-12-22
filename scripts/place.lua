@@ -66,10 +66,27 @@ function safe_update()
 	S.top = t + BAR_H
 	S.touch = touch
 	S.px = s.gui_scale
+	-- with the app's CRT on, crisp sizes come in whole cells of the tube
+	S.cell = s.cell
+	-- the share of the gui the window shows: 1, or a little less when the app's
+	-- is crisp (whole window pixels, so gui_scale is whole)
+	S.kx = 1
+	S.ky = 1
+	if s.gui_scale == flr(s.gui_scale) then
+		S.kx = s.w / (gw * s.gui_scale)
+		S.ky = s.h / (gh * s.gui_scale)
+	end
 	S.h = s.h
 	S.gx = gw - ir - gear
 	S.gy = gh - ib - gear
 	return not same
+end
+
+-- A point of the window (0 to 1, as mus() and app.project give it) in gui
+-- pixels. Not x * gui.w: a crisp gui can hang off the window's edge by part of
+-- a pixel, so its width isn't quite the window's.
+function gui_xy(x, y)
+	return x * gui.w * S.kx, y * gui.h * S.ky
 end
 
 function clamp(v, lo, hi)
@@ -201,8 +218,8 @@ function panel_put()
 	end
 	local r = R.scene
 	local half = r.w / 2
-	local sx = (r.x + half) / gui.w
-	local sy = (r.y + half) / gui.h
+	local sx = (r.x + half) / (gui.w * S.kx)
+	local sy = (r.y + half) / (gui.h * S.ky)
 	local a = (sx - M.cx) / M.kx
 	local c = (M.cy - sy) / M.ky
 	local b = M.b
@@ -210,7 +227,7 @@ function panel_put()
 	e.x = M.x + b.rx * a + b.ux * c
 	e.y = M.y + b.ry * a + b.uy * c
 	e.z = M.z + b.rz * a + b.uz * c
-	e.scale = r.w / gui.w / M.kx
+	e.scale = r.w / (gui.w * S.kx) / M.kx
 end
 
 -- Size and place the scene panel: beside the focused point, or where it was
@@ -231,8 +248,9 @@ function panel_place()
 	end
 	-- the most whole window pixels a texel that fit
 	local n = flr(fit_scale(want, 0.6) * S.px + 0.01)
-	if n < 1 then
-		n = 1
+	n = n // S.cell * S.cell
+	if n < S.cell then
+		n = S.cell
 	end
 	U.panel.crisp = n
 	r.s = n / S.px
@@ -244,8 +262,7 @@ function panel_place()
 		local fy = gui.h / 2
 		local sp = app.project(F.x, F.y, F.z)
 		if sp ~= nil then
-			fx = sp.x * gui.w
-			fy = sp.y * gui.h
+			fx, fy = gui_xy(sp.x, sp.y)
 		end
 		rect_beside(r, fx, fy)
 	end
@@ -270,8 +287,9 @@ function drag_begin(m)
 	local r = R[P.mode]
 	G.on = true
 	G.moved = false
-	G.sx = m.x * gui.w
-	G.sy = m.y * gui.h
+	local gx, gy = gui_xy(m.x, m.y)
+	G.sx = gx
+	G.sy = gy
 	G.ox = G.sx - r.x
 	G.oy = G.sy - r.y
 end
@@ -285,8 +303,7 @@ function drag_update(m)
 		G.on = false
 		return false
 	end
-	local x = m.x * gui.w
-	local y = m.y * gui.h
+	local x, y = gui_xy(m.x, m.y)
 	if not G.moved then
 		local far = abs(x - G.sx) + abs(y - G.sy)
 		if far < DRAG_SLOP then

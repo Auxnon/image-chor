@@ -145,7 +145,7 @@ function newtex_keys()
 			NT.name = string.sub(NT.name, 1, len - 1)
 		end
 	end
-	local typed = cin()
+	local typed = cin(true)
 	local tn = string.len(typed)
 	for i = 1, tn do
 		local ch = string.sub(typed, i, i)

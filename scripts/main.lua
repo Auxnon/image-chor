@@ -84,8 +84,9 @@ function loop(dt)
 	end
 	-- the frame's button and dialog sit over everything, so they see clicks first
 	if click then
-		local gx = flr(m.x * gui.w)
-		local gy = flr(m.y * gui.h)
+		local gx, gy = gui_xy(m.x, m.y)
+		gx = flr(gx)
+		gy = flr(gy)
 		local took = chrome_click(gx, gy)
 		if took then
 			click = false

@@ -68,8 +68,9 @@ end
 
 function canvas_update(m, click)
 	canvas_layout()
-	local mx = flr(m.x * gui.w)
-	local my = flr(m.y * gui.h)
+	local mx, my = gui_xy(m.x, m.y)
+	mx = flr(mx)
+	my = flr(my)
 
 	-- panel
 	local r = R.canvas
